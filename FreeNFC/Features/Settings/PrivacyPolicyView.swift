@@ -79,7 +79,7 @@ struct PrivacyPolicyView: View {
 
             Section {
                 Button {
-                    if let url = URL(string: "https://rshamilton.github.io/FreeNFC/privacy.html") {
+                    if let url = URL(string: "https://rshamilton.github.io/nfcforge/privacy.html") {
                         openURL(url)
                     }
                 } label: {

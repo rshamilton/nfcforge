@@ -4,9 +4,9 @@ import UIKit
 /// Shared contact details and helpers for every feedback entry point.
 enum SupportContact {
     static let email = "freenfc@googlegroups.com"
-    static let issuesURL = URL(string: "https://github.com/rshamilton/FreeNFC/issues")!
-    static let bugReportURL = URL(string: "https://github.com/rshamilton/FreeNFC/issues/new?template=bug_report.yml")!
-    static let featureRequestURL = URL(string: "https://github.com/rshamilton/FreeNFC/issues/new?template=feature_request.yml")!
+    static let issuesURL = URL(string: "https://github.com/rshamilton/nfcforge/issues")!
+    static let bugReportURL = URL(string: "https://github.com/rshamilton/nfcforge/issues/new?template=bug_report.yml")!
+    static let featureRequestURL = URL(string: "https://github.com/rshamilton/nfcforge/issues/new?template=feature_request.yml")!
 
     static var appVersion: String {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"

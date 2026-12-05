@@ -30,7 +30,7 @@ This project's `.xcodeproj` is generated from `project.yml` using
 Whenever you add/remove/rename source files, regenerate the project so Xcode picks them up:
 
 ```bash
-cd "/Users/Ryan/Downloads/Free NFC"
+cd "/Users/Ryan/Documents/iOS Projects/Free NFC"
 xcodegen generate
 ```
 
@@ -44,7 +44,7 @@ code compiles after a change:
 
 ```bash
 export DEVELOPER_DIR=/Volumes/Applications/Applications/Xcode.app/Contents/Developer
-cd "/Users/Ryan/Downloads/Free NFC"
+cd "/Users/Ryan/Documents/iOS Projects/Free NFC"
 xcodebuild -project FreeNFC.xcodeproj -target FreeNFC -sdk iphoneos \
   -configuration Debug CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=NO build
 ```

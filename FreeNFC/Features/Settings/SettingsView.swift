@@ -207,7 +207,7 @@ struct SettingsView: View {
             }
 
             Button {
-                if let url = URL(string: "https://rshamilton.github.io/FreeNFC/") {
+                if let url = URL(string: "https://rshamilton.github.io/nfcforge/") {
                     openURL(url)
                 }
             } label: {
@@ -215,7 +215,7 @@ struct SettingsView: View {
             }
 
             Button {
-                if let url = URL(string: "https://github.com/rshamilton/FreeNFC") {
+                if let url = URL(string: "https://github.com/rshamilton/nfcforge") {
                     openURL(url)
                 }
             } label: {

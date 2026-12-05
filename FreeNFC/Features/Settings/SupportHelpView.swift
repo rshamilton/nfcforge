@@ -55,7 +55,7 @@ struct SupportHelpView: View {
 
             Section("Contact & Assistance") {
                 Button {
-                    if let url = URL(string: "https://rshamilton.github.io/FreeNFC/support.html") {
+                    if let url = URL(string: "https://rshamilton.github.io/nfcforge/support.html") {
                         openURL(url)
                     }
                 } label: {

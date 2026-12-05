@@ -5,21 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <script>
-    // The site is served at freenfc.rshamilton.us/ and at rshamilton.us/FreeNFC/.
-    // Point relative links at whichever root this visit came through.
-    (function () {
-      var root = /^\/freenfc(\/|$)/i.test(location.pathname) ? "/FreeNFC/" : "/";
-      document.write('<base href="' + root + '">');
+    // The site is served at the root of nfcforge.rshamilton.us, so relative
+    // links resolve from "/" even when this page answers a nested address.
+    document.write('<base href="/">');
 
-      // GitHub Pages paths are case-sensitive. If this address only differs
-      // from a real page by capitalization, send the visitor to the real one.
-      var parts = location.pathname.split("/");
-      var changed = false;
-      for (var i = 1; i < parts.length; i++) {
-        var fixed = (i === 1 && parts[i].toLowerCase() === "freenfc") ? "FreeNFC" : parts[i].toLowerCase();
-        if (fixed !== parts[i]) { parts[i] = fixed; changed = true; }
-      }
-      if (changed) location.replace(parts.join("/") + location.search + location.hash);
+    // GitHub Pages paths are case-sensitive. If this address only differs
+    // from a real page by capitalization, send the visitor to the real one.
+    (function () {
+      var path = location.pathname;
+      var lower = path.toLowerCase();
+      if (lower !== path) location.replace(lower + location.search + location.hash);
     })();
   </script>
   <title>Page Not Found — NFC Forge</title>
@@ -39,7 +34,7 @@
       <ul class="bar-links">
         <li><a href="support.html">Support</a></li>
         <li><a href="privacy.html">Privacy</a></li>
-        <li><a href="https://github.com/rshamilton/FreeNFC">GitHub</a></li>
+        <li><a href="https://github.com/rshamilton/nfcforge">GitHub</a></li>
       </ul>
     </div>
   </header>
