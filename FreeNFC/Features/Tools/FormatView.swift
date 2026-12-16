@@ -1,8 +1,10 @@
 import CoreNFC
+import SwiftData
 import SwiftUI
 
 struct FormatView: View {
     @EnvironmentObject private var nfc: NFCSessionManager
+    @Environment(\.modelContext) private var modelContext
     @State private var errorMessage: String?
     @State private var successMessage: String?
     @State private var showConfirm = false
@@ -43,6 +45,7 @@ struct FormatView: View {
             }
             try await mifareTag.ulFormatAsNDEF()
         }
+        TagHistory.log(.format, tag: nfc.lastTag, summary: "Formatted as NDEF", result: outcome, in: modelContext)
         switch outcome {
         case .success: successMessage = "Tag formatted and ready for NDEF."
         case .failure(let error):

@@ -44,5 +44,5 @@ final class CommandHistoryEntry {
 }
 
 enum AppSchema {
-    static let models: [any PersistentModel.Type] = [SavedTag.self, CommandHistoryEntry.self]
+    static let models: [any PersistentModel.Type] = [SavedTag.self, CommandHistoryEntry.self, TagHistoryEntry.self]
 }

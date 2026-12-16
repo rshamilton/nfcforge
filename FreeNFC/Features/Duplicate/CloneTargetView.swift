@@ -1,9 +1,11 @@
+import SwiftData
 import SwiftUI
 
 struct CloneTargetView: View {
     let savedTag: SavedTag
 
     @EnvironmentObject private var nfc: NFCSessionManager
+    @Environment(\.modelContext) private var modelContext
     @State private var errorMessage: String?
     @State private var successMessage: String?
     @State private var showConfirm = false
@@ -62,6 +64,14 @@ struct CloneTargetView: View {
         let outcome = await nfc.perform(alertMessage: "Hold your iPhone near the new (target) tag.") { tag, session in
             try await CloneEngine.clone(source, onto: tag)
         }
+        TagHistory.log(
+            .duplicate,
+            tag: nfc.lastTag,
+            summary: source.records.isEmpty ? "Raw memory of \u{201C}\(savedTag.name)\u{201D}" : TagHistory.summary(of: source.records),
+            result: outcome,
+            detail: "From \u{201C}\(savedTag.name)\u{201D} (\(source.uid))",
+            in: modelContext
+        )
         switch outcome {
         case .success:
             successMessage = "Duplicated successfully."

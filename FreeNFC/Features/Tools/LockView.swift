@@ -1,8 +1,10 @@
 import CoreNFC
+import SwiftData
 import SwiftUI
 
 struct LockView: View {
     @EnvironmentObject private var nfc: NFCSessionManager
+    @Environment(\.modelContext) private var modelContext
     @State private var errorMessage: String?
     @State private var successMessage: String?
     @State private var showFirstConfirm = false
@@ -48,6 +50,7 @@ struct LockView: View {
         let outcome = await nfc.perform(alertMessage: "Hold your iPhone near the tag to lock it.") { tag, session in
             try await ndefTag(from: tag).writeLock()
         }
+        TagHistory.log(.lock, tag: nfc.lastTag, summary: "Locked read-only", result: outcome, in: modelContext)
         switch outcome {
         case .success: successMessage = "Tag locked permanently."
         case .failure(let error):

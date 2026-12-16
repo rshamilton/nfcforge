@@ -1,8 +1,10 @@
 import CoreNFC
+import SwiftData
 import SwiftUI
 
 struct EraseView: View {
     @EnvironmentObject private var nfc: NFCSessionManager
+    @Environment(\.modelContext) private var modelContext
     @State private var errorMessage: String?
     @State private var successMessage: String?
     @State private var showConfirm = false
@@ -41,6 +43,7 @@ struct EraseView: View {
         let outcome = await nfc.perform(alertMessage: "Hold your iPhone near the tag to erase it.") { tag, session in
             try await NDEFWriter.write(NFCNDEFMessage(records: [emptyRecord]), to: tag)
         }
+        TagHistory.log(.erase, tag: nfc.lastTag, summary: "Erased", result: outcome, in: modelContext)
         switch outcome {
         case .success: successMessage = "Tag erased."
         case .failure(let error):

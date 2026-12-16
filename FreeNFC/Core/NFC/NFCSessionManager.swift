@@ -7,11 +7,15 @@ import Foundation
 @MainActor
 final class NFCSessionManager: NSObject, ObservableObject {
     @Published var isScanning = false
+    /// The tag the most recent session connected to, or nil if it ended before one was held
+    /// up. Read it after `perform` returns to log what was touched (see `TagHistory`).
+    private(set) var lastTag: TagIdentity?
 
     private var activeSession: NFCTagReaderSession?
     private var operation: ((NFCTag, NFCTagReaderSession) async throws -> Void)?
     private var continuation: CheckedContinuation<Result<Void, Error>, Never>?
     private var didResume = false
+    private var successMessage = "Done"
 
     /// Starts a scan with the given prompt, runs `operation` against the first tag detected,
     /// and resolves once the session ends (success, failure, or user cancellation).
@@ -19,6 +23,7 @@ final class NFCSessionManager: NSObject, ObservableObject {
     func perform(
         alertMessage: String,
         pollingOption: NFCTagReaderSession.PollingOption = [.iso14443, .iso15693, .iso18092],
+        successMessage: String = "Done",
         operation: @escaping (NFCTag, NFCTagReaderSession) async throws -> Void
     ) async -> Result<Void, Error> {
         guard NFCTagReaderSession.readingAvailable else {
@@ -26,6 +31,8 @@ final class NFCSessionManager: NSObject, ObservableObject {
         }
         self.operation = operation
         self.didResume = false
+        self.lastTag = nil
+        self.successMessage = successMessage
         guard let session = NFCTagReaderSession(pollingOption: pollingOption, delegate: self, queue: .main) else {
             return .failure(NFCError.unavailable)
         }
@@ -68,10 +75,11 @@ extension NFCSessionManager: NFCTagReaderSessionDelegate {
         Task { @MainActor in
             do {
                 try await session.connect(to: tag)
+                self.lastTag = TagIdentity(tag)
                 guard let op = self.operation else { return }
                 try await op(tag, session)
                 self.resume(with: .success(()))
-                session.alertMessage = "Done"
+                session.alertMessage = self.successMessage
                 session.invalidate()
             } catch {
                 self.resume(with: .failure(error))

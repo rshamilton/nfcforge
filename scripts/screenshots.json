@@ -1,0 +1,50 @@
+[
+ {
+  "input": "../Screenshots/raw/01-read.png",
+  "output": "1-read.png",
+  "title": "Read Any NFC Tag",
+  "subtitle": "Chip, UID, memory & locks in one scan"
+ },
+ {
+  "input": "../Screenshots/raw/03-batch.png",
+  "output": "2-batch-write.png",
+  "title": "Batch Write from CSV",
+  "subtitle": "A different value on every tag, counted"
+ },
+ {
+  "input": "../Screenshots/raw/02-write.png",
+  "output": "3-write.png",
+  "title": "Write Links, Text & More",
+  "subtitle": "16 record types, several per tag"
+ },
+ {
+  "input": "../Screenshots/raw/04-batch-verify.png",
+  "output": "4-verify.png",
+  "title": "Verified After Every Write",
+  "subtitle": "Each tag is read back and checked"
+ },
+ {
+  "input": "../Screenshots/raw/05-history.png",
+  "output": "5-history.png",
+  "title": "Tag History Log",
+  "subtitle": "Every tag you touch. Export to CSV"
+ },
+ {
+  "input": "../Screenshots/raw/07-duplicate.png",
+  "output": "6-duplicate.png",
+  "title": "Clone & Copy Tags",
+  "subtitle": "Save once, write to every blank"
+ },
+ {
+  "input": "../Screenshots/raw/06-tools.png",
+  "output": "7-tools.png",
+  "title": "Pro Tools Built In",
+  "subtitle": "Erase, lock, password, memory editor"
+ },
+ {
+  "input": "../Screenshots/raw/08-computer-reader.png",
+  "output": "8-computer-reader.png",
+  "title": "Use It from Your Mac",
+  "subtitle": "Your iPhone as a Wi-Fi NFC reader"
+ }
+]

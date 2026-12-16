@@ -1,9 +1,11 @@
 import CoreNFC
+import SwiftData
 import SwiftUI
 
 struct WriteHomeView: View {
     @EnvironmentObject private var nfc: NFCSessionManager
     @EnvironmentObject private var store: WriteComposerStore
+    @Environment(\.modelContext) private var modelContext
     @State private var showingClearConfirm = false
     @State private var errorMessage: String?
     @State private var successMessage: String?
@@ -30,6 +32,15 @@ struct WriteHomeView: View {
         }
         .searchable(text: $searchText, prompt: "Search record types (e.g. URL, Wi-Fi, vCard)")
         .navigationTitle("Write")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink {
+                    BatchWriteView()
+                } label: {
+                    Label("Batch Write from CSV", systemImage: "square.stack.3d.down.right")
+                }
+            }
+        }
         .safeAreaInset(edge: .bottom) {
             writeBottomBar
         }
@@ -174,6 +185,7 @@ struct WriteHomeView: View {
             }
             try await ndef.writeNDEF(message)
         }
+        TagHistory.log(.write, tag: nfc.lastTag, summary: TagHistory.summary(of: message.records), result: outcome, in: modelContext)
         switch outcome {
         case .success:
             FeedbackManager.shared.success()
