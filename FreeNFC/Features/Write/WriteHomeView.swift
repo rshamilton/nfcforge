@@ -1,9 +1,11 @@
 import CoreNFC
+import SwiftData
 import SwiftUI
 
 struct WriteHomeView: View {
     @EnvironmentObject private var nfc: NFCSessionManager
     @EnvironmentObject private var store: WriteComposerStore
+    @Environment(\.modelContext) private var modelContext
     @State private var showingClearConfirm = false
     @State private var errorMessage: String?
     @State private var successMessage: String?
@@ -30,6 +32,15 @@ struct WriteHomeView: View {
         }
         .searchable(text: $searchText, prompt: "Search record types (e.g. URL, Wi-Fi, vCard)")
         .navigationTitle("Write")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink {
+                    BatchWriteView()
+                } label: {
+                    Label("Batch Write from CSV", systemImage: "square.stack.3d.down.right")
+                }
+            }
+        }
         .safeAreaInset(edge: .bottom) {
             writeBottomBar
         }
@@ -166,14 +177,11 @@ struct WriteHomeView: View {
         successMessage = nil
         let message = store.buildMessage()
         let outcome = await nfc.perform(alertMessage: "Hold your iPhone near the tag to write.") { tag, session in
-            let ndef = ndefTag(from: tag)
-            let status = try await ndef.queryNDEFStatus()
-            guard status.0 != .readOnly else { throw NFCError.tagNotWritable }
-            guard status.1 >= message.length else {
-                throw NFCError.payloadTooLarge(capacity: status.1, needed: message.length)
-            }
-            try await ndef.writeNDEF(message)
+            // Goes through NDEFWriter so a factory-blank NTAG / Ultralight is formatted first
+            // instead of failing with "doesn't support NDEF".
+            try await NDEFWriter.write(message, to: tag)
         }
+        TagHistory.log(.write, tag: nfc.lastTag, summary: TagHistory.summary(of: message.records), result: outcome, in: modelContext)
         switch outcome {
         case .success:
             FeedbackManager.shared.success()

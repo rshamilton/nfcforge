@@ -7,6 +7,8 @@ struct SettingsView: View {
     @Environment(\.openURL) private var openURL
     @Query(sort: \SavedTag.dateSaved, order: .reverse) private var savedTags: [SavedTag]
     @Query(sort: \CommandHistoryEntry.date, order: .reverse) private var commandHistory: [CommandHistoryEntry]
+    @Query private var tagHistory: [TagHistoryEntry]
+    @AppStorage(TagHistory.enabledKey) private var tagHistoryEnabled = true
 
     @AppStorage("hapticsEnabled") private var hapticsEnabled: Bool = true
     @AppStorage("soundEnabled") private var soundEnabled: Bool = true
@@ -102,11 +104,26 @@ struct SettingsView: View {
             Toggle(isOn: $autoSaveScans) {
                 Label("Auto-Save Scanned Tags", systemImage: "arrow.down.doc.fill")
             }
+
+            Toggle(isOn: $tagHistoryEnabled) {
+                Label("Keep Tag History", systemImage: "clock.arrow.circlepath")
+            }
         }
     }
 
     private var dataManagementSection: some View {
         Section("Data & Storage") {
+            NavigationLink {
+                TagHistoryView()
+            } label: {
+                HStack {
+                    Label("Tag History", systemImage: "clock.arrow.circlepath")
+                    Spacer()
+                    Text("\(tagHistory.count)")
+                        .foregroundStyle(.secondary)
+                }
+            }
+
             HStack {
                 Text("Saved Tags")
                 Spacer()
@@ -136,7 +153,7 @@ struct SettingsView: View {
 
             if !commandHistory.isEmpty, let exportedHistoryURL {
                 ShareLink(item: exportedHistoryURL) {
-                    Label("Export History (CSV)", systemImage: "square.and.arrow.up")
+                    Label("Export Commands (CSV)", systemImage: "square.and.arrow.up")
                 }
             }
 
@@ -248,13 +265,12 @@ struct SettingsView: View {
 
         // Prepare command history CSV export
         if !commandHistory.isEmpty {
-            var csv = "Date,Technology,Command (Hex),Response (Hex),Succeeded\n"
-            for entry in commandHistory {
-                let dateStr = entry.date.ISO8601Format()
-                let cleanCmd = entry.commandHex.replacingOccurrences(of: ",", with: " ")
-                let cleanResp = entry.responseHex.replacingOccurrences(of: ",", with: " ")
-                csv += "\(dateStr),\"\(entry.techLabel)\",\"\(cleanCmd)\",\"\(cleanResp)\",\(entry.succeeded)\n"
-            }
+            let csv = CSV.document(
+                header: ["Date", "Technology", "Command (Hex)", "Response (Hex)", "Succeeded"],
+                rows: commandHistory.map {
+                    [$0.date.ISO8601Format(), $0.techLabel, $0.commandHex, $0.responseHex, String($0.succeeded)]
+                }
+            )
             if let data = csv.data(using: .utf8) {
                 exportedHistoryURL = try? FileExport.writeTempFile(data: data, suggestedName: "NFCForge_Commands_\(Date().formatted(date: .numeric, time: .omitted)).csv")
             }

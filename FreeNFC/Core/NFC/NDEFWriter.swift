@@ -18,7 +18,7 @@ enum NDEFWriter {
         @unknown default:
             break
         }
-        let needed = message.records.reduce(0) { $0 + encodedLength(of: $1) }
+        let needed = message.length
         if needed > capacity {
             throw NFCError.payloadTooLarge(capacity: capacity, needed: needed)
         }
@@ -57,7 +57,7 @@ enum NDEFWriter {
     }
 
     private static func requireFits(_ message: NFCNDEFMessage, capacity: Int) throws {
-        let needed = message.records.reduce(0) { $0 + encodedLength(of: $1) }
+        let needed = message.length
         if capacity > 0, needed > capacity {
             throw NFCError.payloadTooLarge(capacity: capacity, needed: needed)
         }
@@ -89,11 +89,6 @@ enum NDEFWriter {
         default:
             return false
         }
-    }
-
-    /// Rough on-tag size estimate (record header overhead + type + id + payload).
-    private static func encodedLength(of record: NFCNDEFPayload) -> Int {
-        record.type.count + record.identifier.count + record.payload.count + 8
     }
 
     // MARK: - Record builders

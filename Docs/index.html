@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NFC Forge — NFC reader and writer for iPhone</title>
-  <meta name="description" content="A free, open-source app for reading, writing and cloning NFC tags on iPhone. No ads, no accounts, no tracking.">
+  <meta name="description" content="A free, open-source app for reading, writing, cloning and batch-encoding NFC tags on iPhone. No ads, no accounts, no tracking.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f9f9f9" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#161618" media="(prefers-color-scheme: dark)">
@@ -32,7 +32,7 @@
       <img class="product-icon" src="assets/app-icon-512.png" alt="NFC Forge app icon" width="118" height="118">
       <div>
         <h1>NFC Forge</h1>
-        <p class="product-sub">Read, write and clone NFC tags</p>
+        <p class="product-sub">Read, write, clone and batch-encode NFC tags</p>
         <div class="product-actions">
           <a class="pill" href="https://apps.apple.com/app/id6801674087">App Store</a>
           <a class="pill pill-plain" href="https://github.com/rshamilton/nfcforge">Source Code</a>
@@ -113,6 +113,29 @@
         </div></li>
       </ul>
       <p class="section-footer">Only unencrypted tags can be copied. Payment, transit and most access cards can't.</p>
+    </section>
+
+    <section class="section" id="batch">
+      <h2 class="section-header">Batch Write and History</h2>
+      <ul class="group has-icons">
+        <li><div class="row">
+          <svg class="row-icon c-blue" aria-hidden="true"><use href="icons.svg#batch"/></svg>
+          <span class="row-text"><span class="row-title">Batch write from CSV</span><span class="row-detail">One spreadsheet row per tag, filled into templates like example.com/item/{id}, with a live counter</span></span>
+        </div></li>
+        <li><div class="row">
+          <svg class="row-icon c-green" aria-hidden="true"><use href="icons.svg#shield"/></svg>
+          <span class="row-text"><span class="row-title">Verified, every tag</span><span class="row-detail">Each tag is read back and checked, repeats are caught, and you can lock each one as you go</span></span>
+        </div></li>
+        <li><div class="row">
+          <svg class="row-icon c-orange" aria-hidden="true"><use href="icons.svg#history"/></svg>
+          <span class="row-text"><span class="row-title">Tag history</span><span class="row-detail">Every tag you read, write, copy, erase or lock, with its UID and result. Search it and export to CSV</span></span>
+        </div></li>
+        <li><div class="row">
+          <svg class="row-icon c-indigo" aria-hidden="true"><use href="icons.svg#shortcut"/></svg>
+          <span class="row-text"><span class="row-title">Shortcuts</span><span class="row-detail">Read a tag or write a link or text from the Shortcuts app and Siri</span></span>
+        </div></li>
+      </ul>
+      <p class="section-footer">Batches pick up where you left off if you close the app, and the results export with each tag's UID.</p>
     </section>
 
     <section class="section" id="tools">

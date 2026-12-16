@@ -3,6 +3,15 @@ import SwiftUI
 struct ToolsHomeView: View {
     var body: some View {
         List {
+            Section {
+                toolLink("Batch Write from CSV", "square.stack.3d.down.right", .accentColor) { BatchWriteView() }
+                toolLink("Tag History", "clock.arrow.circlepath", .brown) { TagHistoryView() }
+            } header: {
+                Text("Production")
+            } footer: {
+                Text("Write a different link or value to each tag in a stack from a spreadsheet, and keep a log of every tag you touch.")
+            }
+
             Section("Content") {
                 toolLink("Erase", "eraser", .blue) { EraseView() }
                 toolLink("Format", "sparkles.rectangle.stack", .indigo) { FormatView() }

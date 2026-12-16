@@ -29,10 +29,22 @@ struct ReadView: View {
             )
         }
         .navigationTitle("Read")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink {
+                    TagHistoryView()
+                } label: {
+                    Label("Tag History", systemImage: "clock.arrow.circlepath")
+                }
+            }
+        }
         .navigationDestination(item: $scannedTag) { tag in
             ReadResultView(tag: tag)
         }
         .animation(.easeInOut, value: errorMessage)
+        #if DEBUG
+        .onAppear { if DemoData.showsReadResult, scannedTag == nil { scannedTag = DemoData.readResult } }
+        #endif
     }
 
     private func startScan() async {
@@ -40,6 +52,7 @@ struct ReadView: View {
         let outcome = await TagScanner.scan(using: nfc, alertMessage: "Hold your iPhone near the tag to read it.")
         switch outcome {
         case .success(let tag):
+            TagHistory.log(.read, tag: nfc.lastTag, summary: TagHistory.summary(of: tag.records), result: .success(()), in: modelContext)
             FeedbackManager.shared.success()
             if autoSaveScans {
                 let autoSaveName = "\(tag.family.rawValue) (\(tag.uid.prefix(8)))"
@@ -49,6 +62,7 @@ struct ReadView: View {
             scannedTag = tag
             ReviewPrompter.recordSuccess(.minorSuccess)
         case .failure(let error):
+            TagHistory.log(.read, tag: nfc.lastTag, summary: "", result: .failure(error), in: modelContext)
             if !NFCSessionManager.isUserCancellation(error) {
                 FeedbackManager.shared.error()
                 errorMessage = NFCSessionManager.friendlyMessage(for: error)
