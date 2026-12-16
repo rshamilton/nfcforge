@@ -4,8 +4,8 @@ import SwiftUI
 
 /// One record written to every tag in a batch, built from a template such as
 /// "https://example.com/item/{id}", where {id} is replaced with that row's "id" column.
-struct BatchRecordTemplate: Identifiable, Equatable {
-    enum Kind: String, CaseIterable, Identifiable {
+struct BatchRecordTemplate: Identifiable, Equatable, Codable {
+    enum Kind: String, CaseIterable, Identifiable, Codable {
         case url = "Link / URL"
         case text = "Text"
         case phone = "Phone"
@@ -25,14 +25,14 @@ struct BatchRecordTemplate: Identifiable, Equatable {
         }
     }
 
-    let id = UUID()
+    var id = UUID()
     var kind: Kind
     var template: String
 }
 
-enum BatchRowStatus: Equatable {
+enum BatchRowStatus: Equatable, Codable {
     case pending
-    case written(uid: String, date: Date, verified: Bool)
+    case written(uid: String, date: Date, verified: Bool, locked: Bool = false)
     case failed(message: String)
 
     var isWritten: Bool {
@@ -78,11 +78,69 @@ final class BatchWriteModel: ObservableObject {
     @Published private(set) var fileName: String?
     @Published private(set) var rawRows: [[String]] = []
     @Published var firstRowIsHeader = true {
-        didSet { if oldValue != firstRowIsHeader { resetStatuses() } }
+        didSet { if oldValue != firstRowIsHeader, !isRestoring { resetStatuses() } }
     }
-    @Published var templates: [BatchRecordTemplate] = []
-    @Published private(set) var statuses: [BatchRowStatus] = []
-    @Published var currentIndex = 0
+    @Published var templates: [BatchRecordTemplate] = [] {
+        didSet { save() }
+    }
+    @Published private(set) var statuses: [BatchRowStatus] = [] {
+        didSet { save() }
+    }
+    @Published var currentIndex = 0 {
+        didSet { save() }
+    }
+    /// When the batch on screen was restored from an earlier session, the time it was saved.
+    @Published private(set) var restoredFrom: Date?
+
+    private var isRestoring = false
+
+    init() {
+        restore()
+    }
+
+    // MARK: - Saving progress
+
+    /// Everything needed to pick a batch back up after the app is closed.
+    private struct Snapshot: Codable {
+        var fileName: String
+        var rawRows: [[String]]
+        var firstRowIsHeader: Bool
+        var templates: [BatchRecordTemplate]
+        var statuses: [BatchRowStatus]
+        var currentIndex: Int
+        var savedAt: Date
+    }
+
+    private static var saveURL: URL {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("batch-in-progress.json")
+    }
+
+    private func save() {
+        guard !isRestoring, let fileName else { return }
+        let snapshot = Snapshot(
+            fileName: fileName, rawRows: rawRows, firstRowIsHeader: firstRowIsHeader,
+            templates: templates, statuses: statuses, currentIndex: currentIndex, savedAt: Date()
+        )
+        if let data = try? JSONEncoder().encode(snapshot) {
+            try? data.write(to: Self.saveURL, options: [.atomic, .completeFileProtection])
+        }
+    }
+
+    private func restore() {
+        guard let data = try? Data(contentsOf: Self.saveURL),
+              let snapshot = try? JSONDecoder().decode(Snapshot.self, from: data) else { return }
+        isRestoring = true
+        defer { isRestoring = false }
+        fileName = snapshot.fileName
+        rawRows = snapshot.rawRows
+        firstRowIsHeader = snapshot.firstRowIsHeader
+        templates = snapshot.templates
+        statuses = snapshot.statuses
+        currentIndex = min(snapshot.currentIndex, max(0, snapshot.statuses.count - 1))
+        restoredFrom = snapshot.savedAt
+    }
 
     // MARK: - File
 
@@ -119,16 +177,23 @@ final class BatchWriteModel: ObservableObject {
         let rows = CSV.parse(text)
         guard !rows.isEmpty else { throw BatchError.emptyFile }
         guard rows.count <= Self.maxRows + 1 else { throw BatchError.tooManyRows(Self.maxRows) }
+        isRestoring = true
         self.rawRows = rows
         self.fileName = fileName
+        restoredFrom = nil
         // Guess whether row 1 is a header: it is unless it already looks like data (a link).
         let first = rows[0]
         firstRowIsHeader = rows.count > 1 && !first.contains { Self.looksLikeURL($0) }
         templates = defaultTemplates()
+        isRestoring = false
         resetStatuses()
     }
 
     func clearFile() {
+        isRestoring = true
+        defer { isRestoring = false }
+        try? FileManager.default.removeItem(at: Self.saveURL)
+        restoredFrom = nil
         fileName = nil
         rawRows = []
         templates = []
@@ -259,12 +324,12 @@ final class BatchWriteModel: ObservableObject {
     // MARK: - Progress
 
     func rowWritten(toUID uid: String) -> Int? {
-        statuses.firstIndex { if case .written(let u, _, _) = $0 { return u == uid } else { return false } }
+        statuses.firstIndex { if case .written(let u, _, _, _) = $0 { return u == uid } else { return false } }
     }
 
-    func markWritten(_ index: Int, uid: String, verified: Bool) {
+    func markWritten(_ index: Int, uid: String, verified: Bool, locked: Bool = false) {
         guard statuses.indices.contains(index) else { return }
-        statuses[index] = .written(uid: uid, date: Date(), verified: verified)
+        statuses[index] = .written(uid: uid, date: Date(), verified: verified, locked: locked)
     }
 
     func markFailed(_ index: Int, message: String) {
@@ -296,8 +361,9 @@ final class BatchWriteModel: ObservableObject {
             switch statuses[index] {
             case .pending:
                 fields += ["Not written", "", "", ""]
-            case .written(let uid, let date, let verified):
-                fields += [verified ? "Written + verified" : "Written", uid, date.ISO8601Format(), ""]
+            case .written(let uid, let date, let verified, let locked):
+                let status = ["Written", verified ? "verified" : nil, locked ? "locked" : nil].compactMap { $0 }.joined(separator: " + ")
+                fields += [status, uid, date.ISO8601Format(), ""]
             case .failed(let message):
                 fields += ["Failed", "", "", message]
             }

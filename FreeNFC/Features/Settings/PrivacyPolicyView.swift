@@ -53,7 +53,7 @@ struct PrivacyPolicyView: View {
                     icon: "tray.full",
                     color: .purple,
                     title: "Your Data Stays Yours",
-                    detail: "Saved tags and manual command logs are stored exclusively in your iPhone's local SwiftData store. You can export or delete this data at any time in Settings."
+                    detail: "Saved tags, tag history, unfinished batch writes, and manual command logs are stored exclusively in your iPhone's local SwiftData store. You can export or delete this data at any time in Settings."
                 )
             }
 

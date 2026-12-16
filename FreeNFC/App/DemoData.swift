@@ -25,7 +25,7 @@ enum DemoData {
             (.batchWrite, "04 A2 24 1A 6B 2C 7F", "https://shop.example.com/p/1017", "Row 17 of 48, verified", true, "", 110),
             (.batchWrite, "04 A2 24 1A 6B 2C 7E", "https://shop.example.com/p/1016", "Row 16 of 48, verified", true, "", 160),
             (.batchWrite, "04 A2 24 1A 6B 2C 7D", "https://shop.example.com/p/1015", "Row 15 of 48", false, "The tag is read-only", 230),
-            (.read, "04 C5 1E 8A 7F 6D 81", "URI / Link: https://nfcforge.app/hello (+1 more)", "", true, "", 3_600),
+            (.read, "04 C5 1E 8A 7F 6D 81", "URI / Link: https://rshamilton.github.io/nfcforge/ (+1 more)", "", true, "", 3_600),
             (.write, "04 C5 1E 8A 7F 6D 81", "Text: Front door spare key is under the planter", "", true, "", 3_900),
             (.duplicate, "04 F1 9B 2A 6E 4C 80", "Contact card (vCard): Alex Rivera", "From \u{201C}Business card\u{201D}", true, "", 90_000),
             (.erase, "E0 04 01 50 A3 B7 C2 D1", "Erased", "", true, "", 92_000),
@@ -48,7 +48,7 @@ enum DemoData {
 
     static var readResult: ScannedTag {
         let records = [
-            NDEFWriter.uri("https://nfcforge.app/hello"),
+            NDEFWriter.uri("https://rshamilton.github.io/nfcforge/"),
             NDEFWriter.text("Scan me with NFC Forge"),
         ].compactMap { $0 }.map(NDEFRecordModel.init(payload:))
 

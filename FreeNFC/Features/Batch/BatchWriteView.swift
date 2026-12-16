@@ -14,6 +14,10 @@ struct BatchWriteView: View {
     @AppStorage("batch.verifyAfterWrite") private var verifyAfterWrite = true
     @AppStorage("batch.autoContinue") private var autoContinue = true
     @AppStorage("batch.blockRepeats") private var blockRepeats = true
+    /// Deliberately not remembered between launches: locking is permanent.
+    @State private var lockAfterWrite = false
+    @State private var showingLockConfirm = false
+    @State private var showingCloseConfirm = false
 
     @State private var showingImporter = false
     @State private var errorMessage: String?
@@ -53,6 +57,22 @@ struct BatchWriteView: View {
             case .failure(let error):
                 errorMessage = error.localizedDescription
             }
+        }
+        .confirmationDialog("Lock every tag after writing?", isPresented: $showingLockConfirm, titleVisibility: .visible) {
+            Button("Lock Tags Permanently", role: .destructive) { lockAfterWrite = true }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Each tag becomes read-only right after it's written and verified. This can't be undone, and the tag can never be changed again.")
+        }
+        .alert("Close this batch?", isPresented: $showingCloseConfirm) {
+            Button("Close Batch", role: .destructive) {
+                model.clearFile()
+                lastResult = nil
+                errorMessage = nil
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Its progress (\(model.writtenCount) of \(model.rowCount) written) is discarded. Export the results first if you need them.")
         }
         .alert("Start over?", isPresented: $showingResetConfirm) {
             Button("Reset Progress", role: .destructive) {
@@ -113,6 +133,11 @@ struct BatchWriteView: View {
 
     private var fileSection: some View {
         Section {
+            if let restoredFrom = model.restoredFrom {
+                Label("Picked up where you left off \(restoredFrom.formatted(.relative(presentation: .named))).", systemImage: "arrow.uturn.forward.circle")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
             LabeledContent("File", value: model.fileName ?? "")
             LabeledContent("Rows", value: "\(model.rowCount)")
             LabeledContent("Columns", value: model.headers.joined(separator: ", "))
@@ -122,6 +147,12 @@ struct BatchWriteView: View {
                 showingImporter = true
             } label: {
                 Label("Choose a Different File", systemImage: "doc.badge.arrow.up")
+            }
+            .disabled(isRunning)
+            Button(role: .destructive) {
+                showingCloseConfirm = true
+            } label: {
+                Label("Close Batch", systemImage: "xmark.circle")
             }
             .disabled(isRunning)
         } header: {
@@ -248,10 +279,20 @@ struct BatchWriteView: View {
             Toggle(isOn: $blockRepeats) {
                 Label("Don't Write the Same Tag Twice", systemImage: "nosign")
             }
+            Toggle(isOn: Binding(
+                get: { lockAfterWrite },
+                set: { newValue in
+                    if newValue { showingLockConfirm = true } else { lockAfterWrite = false }
+                }
+            )) {
+                Label("Lock Each Tag After Writing", systemImage: "lock")
+            }
+            .tint(.red)
+            .disabled(isRunning)
         } header: {
             Text("Options")
         } footer: {
-            Text("Verify reads each tag back and compares it byte for byte. Going straight to the next tag opens the scanner again right after each success, so you can work through a stack without tapping.")
+            Text("Verify reads each tag back and compares it byte for byte. Going straight to the next tag opens the scanner again right after each success, so you can work through a stack without tapping. Locking makes each tag permanently read-only and is off every time you open Batch Write.")
         }
     }
 
@@ -321,8 +362,8 @@ struct BatchWriteView: View {
         switch status {
         case .pending:
             Image(systemName: "circle").foregroundStyle(.tertiary)
-        case .written(_, _, let verified):
-            Image(systemName: verified ? "checkmark.seal.fill" : "checkmark.circle.fill").foregroundStyle(.green)
+        case .written(_, _, let verified, let locked):
+            Image(systemName: locked ? "lock.fill" : verified ? "checkmark.seal.fill" : "checkmark.circle.fill").foregroundStyle(.green)
         case .failed:
             Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.red)
         }
@@ -435,12 +476,15 @@ struct BatchWriteView: View {
             return .stop
         }
         let verify = verifyAfterWrite
+        let lock = lockAfterWrite
         let blockRepeats = blockRepeats
         let model = model
+        let doneText = ["Row \(index + 1) written", verify ? "verified" : nil, lock ? "locked" : nil]
+            .compactMap { $0 }.joined(separator: ", ")
 
         let outcome = await nfc.perform(
             alertMessage: "Tag \(index + 1) of \(total): hold your iPhone near a blank tag.",
-            successMessage: verify ? "Row \(index + 1) written and verified" : "Row \(index + 1) written"
+            successMessage: doneText
         ) { tag, _ in
             let identity = TagIdentity(tag)
             if blockRepeats, let row = model.rowWritten(toUID: identity.uid) {
@@ -450,15 +494,18 @@ struct BatchWriteView: View {
             if verify {
                 try await BatchVerifier.verify(message, on: tag)
             }
+            if lock {
+                try await ndefTag(from: tag).writeLock()
+            }
         }
 
-        let detail = "Row \(index + 1) of \(total)" + (verify ? ", verified" : "")
+        let detail = "Row \(index + 1) of \(total)" + (verify ? ", verified" : "") + (lock ? ", locked" : "")
         switch outcome {
         case .success:
             FeedbackManager.shared.success()
             let uid = nfc.lastTag?.uid ?? ""
-            model.markWritten(index, uid: uid, verified: verify)
-            lastResult = "Row \(index + 1) written" + (verify ? " and verified" : "") + (uid.isEmpty ? "." : " to \(uid).")
+            model.markWritten(index, uid: uid, verified: verify, locked: lock)
+            lastResult = doneText + (uid.isEmpty ? "." : " (\(uid)).")
             errorMessage = nil
             TagHistory.log(.batchWrite, tag: nfc.lastTag, summary: TagHistory.summary(of: message.records), result: .success(()), detail: detail, in: modelContext)
             if !autoContinue, let next = model.nextPendingIndex(after: index) {
