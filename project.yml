@@ -29,7 +29,7 @@ targets:
         CFBundleDisplayName: NFC Forge
         NSHumanReadableCopyright: "Copyright © 2026 Ryan Hamilton. Released under the MIT License."
         CFBundleShortVersionString: "1.2"
-        CFBundleVersion: "3"
+        CFBundleVersion: "4"
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -64,6 +64,10 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ryan.freenfc
+        # iPhone only. Must be set here on the target: XcodeGen gives iOS app targets "1,2"
+        # (iPhone + iPad), which overrides the project-level value and makes App Store Connect
+        # demand 13-inch iPad screenshots. scripts/check-screenshots.py checks this.
+        TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_NAME: Free NFC
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_STYLE: Automatic
